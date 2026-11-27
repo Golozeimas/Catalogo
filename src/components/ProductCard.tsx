@@ -3,6 +3,7 @@ import axios from "axios"
 import type { Product } from "../types/Product"
 import Spinner from "./Spinner"
 import "./ProductCard.css"
+import toast from "react-hot-toast"
 
 function ProductCard(){
     
@@ -10,19 +11,25 @@ function ProductCard(){
     const[loading, setLoading] = useState(true)
     const[error, setError] = useState<string | null>(null)
     const[retryCount, setRetryCount] = useState(0)
+    const [page, setPage] = useState(1);
+    const itemsPerPage = 10; 
+    
 
     useEffect(()=>{
         async function getAllProducts(){
             try{
-                const response = await axios.get("https://dummyjson.com/products?limit=0")
-                
+                const response = await axios.get("https://dummyjson.com/products?limit=0&delay=2000")
+        
                 if(response.status !== 200){
                     throw new Error(`Erro na API: ${response.status} ${response.statusText}`)
+                }else{
+                    toast.success('Carregou os produtos com sucesso!')
                 }
                 setProducts(response.data.products)
             }catch(err){
                 const message = err instanceof Error ? err.message : "Erro ao carregar os produtos."
                 setError(message)
+                toast.error('Não carregou os produtos!')
             }finally{
                 setLoading(false)
             }
@@ -70,6 +77,7 @@ function ProductCard(){
                     </div>
                 )
             })}
+            
         </div>
     )
 }
