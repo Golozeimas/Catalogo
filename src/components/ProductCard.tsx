@@ -8,28 +8,51 @@ function ProductCard(){
     
     const[products, setProducts] = useState<Product[]>([])
     const[loading, setLoading] = useState(true)
+    const[error, setError] = useState<string | null>(null)
+    const[retryCount, setRetryCount] = useState(0)
+
     useEffect(()=>{
         async function getAllProducts(){
             try{
                 const response = await axios.get("https://dummyjson.com/products?limit=0")
                 
                 if(response.status !== 200){
-                    throw new Error("Erro na API" + response.status + response.statusText)
+                    throw new Error(`Erro na API: ${response.status} ${response.statusText}`)
                 }
                 setProducts(response.data.products)
             }catch(err){
-                throw new Error("Erro: " + err)
+                const message = err instanceof Error ? err.message : "Erro ao carregar os produtos."
+                setError(message)
             }finally{
                 setLoading(false)
             }
-        
         }
 
         getAllProducts()
-    }, [])
+    }, [retryCount])
+
+    function handleRetry(){
+        setLoading(true)
+        setError(null)
+        setRetryCount((count) => count + 1)
+    }
 
     if(loading){
         return <Spinner />
+    }
+
+    if(error){
+        return (
+            <div className="error-container" role="alert">
+                <div className="error-card">
+                    <h2 className="error-title">Ops! Algo deu errado</h2>
+                    <p className="error-message">{error}</p>
+                    <button className="error-button" type="button" onClick={handleRetry}>
+                        Tentar novamente
+                    </button>
+                </div>
+            </div>
+        )
     }
     
     return(
