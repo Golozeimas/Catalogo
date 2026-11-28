@@ -1,11 +1,11 @@
-import ProductCard from "./components/ProductCard"
+import CatalogPage from "./pages/CatalogPage"
 import { Toaster } from "react-hot-toast"
 
 function App() {
 
   return (
     <>
-    <ProductCard/>
+    <CatalogPage />
     <Toaster
     position="top-right"
     reverseOrder={false}
