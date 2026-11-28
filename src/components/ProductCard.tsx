@@ -15,6 +15,7 @@ function ProductCard(){
     const itemsPerPage = 10
     const[search, setSearch] = useState("")
     const[debouncedSearch, setDebouncedSearch] = useState("")
+    const[selectedCategory, setSelectedCategory] = useState("")
 
     useEffect(()=>{
         async function getProducts(){
@@ -52,16 +53,32 @@ function ProductCard(){
         return () => clearTimeout(debounceTimer)
     }, [search])
 
-    const filteredProducts = debouncedSearch === ""
-        ? products
-        : products.filter((item) =>
+    const categories = Array.from(new Set(products.map((item) => item.category))).sort()
+
+    const filteredProducts = products.filter((item) => {
+        const matchesCategory =
+            selectedCategory === "" || item.category === selectedCategory
+        const matchesSearch =
+            debouncedSearch === "" ||
             item.title.toLowerCase().includes(debouncedSearch.toLowerCase())
-        )
+
+        return matchesCategory && matchesSearch
+    })
 
     const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage))
     const startIndex = (page - 1) * itemsPerPage
     const endIndex = startIndex + itemsPerPage
     const paginatedProducts = filteredProducts.slice(startIndex, endIndex)
+
+    function formatCategory(category: string){
+        const formatted = category.replace(/-/g, " ")
+        return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+    }
+
+    function handleCategoryChange(category: string){
+        setSelectedCategory(category)
+        setPage(1)
+    }
 
     function handleRetry(){
         setLoading(true)
@@ -99,40 +116,57 @@ function ProductCard(){
     return(
         <div className="catalog-container">
             <div className="search-container">
-                <div className="search-box">
-                    <svg
-                        className="search-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                    >
-                        <circle cx="11" cy="11" r="8" />
-                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    <input
-                        className="search-input"
-                        type="text"
-                        placeholder="Buscar produto pelo nome..."
-                        aria-label="Buscar produto"
-                        value={search}
-                        onChange={(e)=> setSearch(e.target.value)}
-                    />
-                    {search && (
-                        <button
-                            className="search-clear"
-                            type="button"
-                            onClick={() => setSearch("")}
-                            aria-label="Limpar busca"
+                <div className="filters-row">
+                    <div className="search-box">
+                        <svg
+                            className="search-icon"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
                         >
-                            ×
-                        </button>
-                    )}
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                        <input
+                            className="search-input"
+                            type="text"
+                            placeholder="Buscar produto pelo nome..."
+                            aria-label="Buscar produto"
+                            value={search}
+                            onChange={(e)=> setSearch(e.target.value)}
+                        />
+                        {search && (
+                            <button
+                                className="search-clear"
+                                type="button"
+                                onClick={() => setSearch("")}
+                                aria-label="Limpar busca"
+                            >
+                                ×
+                            </button>
+                        )}
+                    </div>
+
+                    <select
+                        className="category-select"
+                        aria-label="Filtrar por categoria"
+                        value={selectedCategory}
+                        onChange={(e) => handleCategoryChange(e.target.value)}
+                    >
+                        <option value="">Todas as categorias</option>
+                        {categories.map((category) => (
+                            <option key={category} value={category}>
+                                {formatCategory(category)}
+                            </option>
+                        ))}
+                    </select>
                 </div>
-                {debouncedSearch !== "" && (
+
+                {(debouncedSearch !== "" || selectedCategory !== "") && (
                     <p className="search-results-count">
                         {filteredProducts.length}{" "}
                         {filteredProducts.length === 1 ? "produto encontrado" : "produtos encontrados"}
@@ -143,7 +177,7 @@ function ProductCard(){
             {paginatedProducts.length === 0 ? (
                 <div className="empty-state">
                     <p className="empty-state-text">
-                        Nenhum produto encontrado para "{debouncedSearch}".
+                        Nenhum produto encontrado com os filtros selecionados.
                     </p>
                 </div>
             ) : (
